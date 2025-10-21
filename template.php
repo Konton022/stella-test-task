@@ -1,10 +1,31 @@
 <? if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true) die(); ?>
 <? $this->setFrameMode(true); ?>
-<? $onlyImgPart = isset($arParams['ONLY_IMG_MODE']) && $arParams['ONLY_IMG_MODE'] == 'Y';
+<?
+$onlyImgPart = isset($arParams['ONLY_IMG_MODE']) && $arParams['ONLY_IMG_MODE'] == 'Y';
 $licensesMode = isset($arParams['LICENSES_MODE']) && $arParams['LICENSES_MODE'] == 'Y';
 $documentsMode = isset($arParams['DOCUMENTS_MODE']) && $arParams['DOCUMENTS_MODE'] == 'Y';
 $bIsAjax = isset($arParams['IS_AJAX']) && $arParams['IS_AJAX'] == true;
+
+// Функция для получения иконки типа файла
+function getFileTypeIcon($fileType) {
+	$iconMap = [
+		'pdf' => 'pdf',
+		'doc' => 'word',
+		'docx' => 'word',
+		'xls' => 'excel',
+		'xlsx' => 'excel',
+		'zip' => 'archive',
+		'rar' => 'archive',
+		'jpg' => 'image',
+		'jpeg' => 'image',
+		'png' => 'image',
+		'gif' => 'image'
+	];
+
+	return $iconMap[strtolower($fileType)] ?? 'file';
+}
 ?>
+
 <? if ($arResult['SECTIONS']): ?>
 	<? if ($arParams['SHOW_TITLE'] == 'Y'): ?>
 		<div class="title-tab-heading visible-xs"><?= $arParams["T_TITLE"]; ?></div>
@@ -12,14 +33,11 @@ $bIsAjax = isset($arParams['IS_AJAX']) && $arParams['IS_AJAX'] == true;
 	<? if (!$bIsAjax): ?>
 		<div class="item-views items-list1 <?= ($onlyImgPart ? 'only-img' : '') ?> <?= ($documentsMode ? 'documents-mode' : ''); ?> <?= ($licensesMode ? 'licenses-mode' : ''); ?> <?= $arParams['VIEW_TYPE'] ?> <?= $arParams['VIEW_TYPE'] ?>-type-block <?= ($arParams['SHOW_TABS'] == 'Y' ? 'with_tabs' : '') ?> <?= ($arParams['IMAGE_POSITION'] ? 'image_' . $arParams['IMAGE_POSITION'] : '') ?> <?= ($templateName = $component->{'__parent'}->{'__template'}->{'__name'}) ?>" data-hash="Y">
 		<? endif; ?>
-		<? // top pagination
-		?>
+
 		<? if ($arParams['DISPLAY_TOP_PAGER']): ?>
 			<?= $arResult['NAV_STRING'] ?>
 		<? endif; ?>
 
-		<? // tabs
-		?>
 		<? if ($arParams['SHOW_TABS'] == 'Y'): ?>
 			<div class="tabs">
 				<div class="arrow_scroll">
@@ -32,33 +50,28 @@ $bIsAjax = isset($arParams['IS_AJAX']) && $arParams['IS_AJAX'] == true;
 					</ul>
 				</div>
 			<? endif; ?>
+
 			<? if (!$bIsAjax): ?>
 				<div class="<?= ($arParams['SHOW_TABS'] == 'Y' ? 'tab-content' : 'group-content') ?>">
 				<? endif; ?>
-				<? // group elements by sections
-				?>
+
 				<? foreach ($arResult['SECTIONS'] as $SID => $arSection): ?>
 					<?
-					// edit/add/delete buttons for edit mode
 					$arSectionButtons = CIBlock::GetPanelButtons($arSection['IBLOCK_ID'], 0, $arSection['ID'], array('SESSID' => false, 'CATALOG' => true));
 					$this->AddEditAction($arSection['ID'], $arSectionButtons['edit']['edit_section']['ACTION_URL'], CIBlock::GetArrayByID($arSection['IBLOCK_ID'], 'SECTION_EDIT'));
 					$this->AddDeleteAction($arSection['ID'], $arSectionButtons['edit']['delete_section']['ACTION_URL'], CIBlock::GetArrayByID($arSection['IBLOCK_ID'], 'SECTION_DELETE'), array('CONFIRM' => GetMessage('CT_BNL_ELEMENT_DELETE_CONFIRM')));
 					?>
+
 					<? if (!$bIsAjax): ?>
 						<div id="<?= $this->GetEditAreaId($arSection['ID']) ?>" class="tab-pane <?= (!$si++ || !$arSection['ID'] ? 'active' : '') ?>">
 
 							<? if ($arParams['SHOW_SECTION_PREVIEW_DESCRIPTION'] == 'Y'): ?>
-
 								<? if ($arParams['SHOW_SECTION_NAME'] != 'N'): ?>
-									<? // section name
-									?>
 									<? if (strlen($arSection['NAME'])): ?>
 										<h3><?= $arSection['NAME'] ?></h3>
 									<? endif; ?>
 								<? endif; ?>
 
-								<? // section description text/html
-								?>
 								<? if (strlen($arSection['DESCRIPTION']) && strpos($_SERVER['REQUEST_URI'], 'PAGEN') === false): ?>
 									<div class="text_before_items">
 										<?= $arSection['DESCRIPTION'] ?>
@@ -69,8 +82,6 @@ $bIsAjax = isset($arParams['IS_AJAX']) && $arParams['IS_AJAX'] == true;
 								<? endif; ?>
 							<? endif; ?>
 
-							<? // show section items
-							?>
 							<? if ($arParams['VIEW_TYPE'] !== 'accordion'): ?>
 								<div class="row sid items <?= ($arParams['VIEW_TYPE'] == 'table' ? 'flexbox' : '') ?><?= ($arParams['MOBILE_SCROLLED'] === 'Y' ? ' mobile-overflow mobile-margin-16 mobile-compact swipeignore' : ''); ?>">
 								<? endif; ?>
@@ -78,12 +89,12 @@ $bIsAjax = isset($arParams['IS_AJAX']) && $arParams['IS_AJAX'] == true;
 
 							<? foreach ($arSection['ITEMS'] as $i => $arItem): ?>
 								<?
-								// edit/add/delete buttons for edit mode
 								$this->AddEditAction($arItem['ID'], $arItem['EDIT_LINK'], CIBlock::GetArrayByID($arItem['IBLOCK_ID'], 'ELEMENT_EDIT'));
 								$this->AddDeleteAction($arItem['ID'], $arItem['DELETE_LINK'], CIBlock::GetArrayByID($arItem['IBLOCK_ID'], 'ELEMENT_DELETE'), array('CONFIRM' => GetMessage('CT_BNL_ELEMENT_DELETE_CONFIRM')));
-								// use detail link?
+
 								$bDetailLink = $arParams['SHOW_DETAIL_LINK'] != 'N' && (!strlen($arItem['DETAIL_TEXT']) ? ($arParams['HIDE_LINK_WHEN_NO_DETAIL'] !== 'Y' && $arParams['HIDE_LINK_WHEN_NO_DETAIL'] != 1) : true);
-								// preview picture
+
+								// Обработка изображений
 								$bImage = isset($arItem['FIELDS']['PREVIEW_PICTURE']) && strlen($arItem['PREVIEW_PICTURE']['SRC']);
 								$imageSrc = ($bImage ? $arItem['PREVIEW_PICTURE']['SRC'] : SITE_TEMPLATE_PATH . '/images/svg/noimage_brand.svg');
 								$imageDetailSrc = ($bImage ? $arItem['DETAIL_PICTURE']['SRC'] : false);
@@ -97,45 +108,42 @@ $bIsAjax = isset($arParams['IS_AJAX']) && $arParams['IS_AJAX'] == true;
 									}
 								}
 
-								// show active date period
+								// Обработка файлов документа
 								$bActiveDate = strlen($arItem['DISPLAY_PROPERTIES']['PERIOD']['VALUE']) || ($arItem['DISPLAY_ACTIVE_FROM'] && in_array('DATE_ACTIVE_FROM', $arParams['FIELD_CODE']));
-
 
 								$arFile = CMax::get_file_info($arItem['FIELDS']['DETAIL_PICTURE']['ID']);
 								$fileSize = CMax::filesize_format($arFile['FILE_SIZE']);
 
 								$arDocFile = array();
-								$docFileSize = $docFileType = '';
+								$docFileSize = $docFileType = $docFileIcon = '';
 
 								if (isset($arItem['DISPLAY_PROPERTIES']['DOCUMENT']) && $arItem['DISPLAY_PROPERTIES']['DOCUMENT']['VALUE']) {
 									$arDocFile = CMax::GetFileInfo($arItem['DISPLAY_PROPERTIES']['DOCUMENT']['VALUE']);
-									//var_dump($arDocFile['TYPE']);
 									$docFileSize = $arDocFile['FILE_SIZE_FORMAT'];
 									$docFileType = $arDocFile['TYPE'];
-									$bDocImage = false;
-									if ($docFileType == 'jpg' || $docFileType == 'jpeg' || $docFileType == 'bmp' || $docFileType == 'gif' || $docFileType == 'png') {
-										$bDocImage = true;
-									}
+									$docFileIcon = getFileTypeIcon($docFileType);
+									$bDocImage = in_array(strtolower($docFileType), ['jpg', 'jpeg', 'png', 'gif', 'bmp']);
 								}
-
-
 								?>
 
 								<? ob_start(); ?>
-								<? // element name
-								?>
 								<? if (strlen($arItem['FIELDS']['NAME'])): ?>
-
 									<? if ($documentsMode): ?>
 										<div class="title">
-											<? if ($arDocFile['SRC']): ?><a href="<?= $arDocFile['SRC'] ?>" class="dark-color <?= ($bDocImage ? 'fancy' : '') ?>" data-caption="<?= $arItem['NAME']; ?>" target="_blank">
+											<? if ($arDocFile['SRC']): ?>
+												<a href="<?= $arDocFile['SRC'] ?>" class="dark-color document-link <?= ($bDocImage ? 'fancy' : '') ?>" data-caption="<?= $arItem['NAME']; ?>" <?= ($bDocImage ? '' : 'download') ?> target="_blank">
 												<? endif; ?>
 												<?= $arItem['NAME'] ?>
 												<? if ($arDocFile['SRC']): ?>
 												</a>
 											<? endif; ?>
 											<? if ($docFileSize): ?>
-												<div class="size muted font_xs"><?= $docFileSize; ?></div>
+												<div class="file-info muted font_xs">
+													<span class="file-size"><?= $docFileSize; ?></span>
+													<? if ($arItem['DISPLAY_ACTIVE_FROM']): ?>
+														<span class="file-date"> • <?= $arItem['DISPLAY_ACTIVE_FROM'] ?></span>
+													<? endif; ?>
+												</div>
 											<? endif; ?>
 										</div>
 									<? else: ?>
@@ -158,8 +166,6 @@ $bIsAjax = isset($arParams['IS_AJAX']) && $arParams['IS_AJAX'] == true;
 								<? endif; ?>
 
 								<? if (!(($licensesMode || $documentsMode) && $arParams['VIEW_TYPE'] == 'table')): ?>
-									<? // date active period
-									?>
 									<? if ($bActiveDate): ?>
 										<div class="period">
 											<? if (strlen($arItem['DISPLAY_PROPERTIES']['PERIOD']['VALUE'])): ?>
@@ -171,8 +177,6 @@ $bIsAjax = isset($arParams['IS_AJAX']) && $arParams['IS_AJAX'] == true;
 										<? unset($arItem['DISPLAY_PROPERTIES']['PERIOD']); ?>
 									<? endif; ?>
 
-									<? // element preview text
-									?>
 									<? if (strlen($arItem['FIELDS']['PREVIEW_TEXT']) || strlen($arItem['FIELDS']['DETAIL_TEXT'])): ?>
 										<div class="previewtext <?= ($arParams['VIEW_TYPE'] == 'list' ? 'font_sm line-h-165' : '') ?> <?= ($arParams['VIEW_TYPE'] == 'table' ? 'font_xs' : '') ?> muted777 ">
 											<div>
@@ -185,8 +189,6 @@ $bIsAjax = isset($arParams['IS_AJAX']) && $arParams['IS_AJAX'] == true;
 												<? endif; ?>
 											</div>
 
-											<? // element detail text
-											?>
 											<div>
 												<? if (strlen($arItem['FIELDS']['DETAIL_TEXT'])): ?>
 													<? if ($arItem['DETAIL_TEXT_TYPE'] == 'text'): ?>
@@ -199,9 +201,6 @@ $bIsAjax = isset($arParams['IS_AJAX']) && $arParams['IS_AJAX'] == true;
 										</div>
 									<? endif; ?>
 
-
-									<? // button
-									?>
 									<? if (strlen($arItem['DISPLAY_PROPERTIES']['TITLE_BUTTON']['VALUE']) && strlen($arItem['DISPLAY_PROPERTIES']['LINK_BUTTON']['VALUE'])): ?>
 										<div class="button_wrap">
 											<a class="btn btn-default btn-sm" href="<?= $arItem['DISPLAY_PROPERTIES']['LINK_BUTTON']['VALUE'] ?>" target="_blank">
@@ -212,17 +211,13 @@ $bIsAjax = isset($arParams['IS_AJAX']) && $arParams['IS_AJAX'] == true;
 										<? unset($arItem['DISPLAY_PROPERTIES']['LINK_BUTTON']); ?>
 									<? endif; ?>
 
-									<? // element display properties
-									?>
 									<? if ($arItem['DISPLAY_PROPERTIES']): ?>
 										<div class="properties">
 											<? foreach ($arItem['DISPLAY_PROPERTIES'] as $PCODE => $arProperty): ?>
 												<? if (in_array($PCODE, array('PERIOD', 'TITLE_BUTTON', 'LINK_BUTTON'))) continue; ?>
 												<? if ($documentsMode && $PCODE == 'DOCUMENT') continue; ?>
-												<? //$bIconBlock = ($PCODE == 'EMAIL' || $PCODE == 'PHONE' || $PCODE == 'SITE');
-												?>
 												<div class="inner-wrapper">
-													<div class="property <?= ($bIconBlock ? "icon-block" : ""); ?> <?= strtolower($PCODE); ?>">
+													<div class="property <?= strtolower($PCODE); ?>">
 														<? if (!$bIconBlock): ?>
 															<div class="title-prop font_upper muted777"><?= $arProperty['NAME'] ?></div>
 														<? endif; ?>
@@ -270,7 +265,6 @@ $bIsAjax = isset($arParams['IS_AJAX']) && $arParams['IS_AJAX'] == true;
 												<? if ($bDetailLink): ?>
 												</a>
 											<? elseif (isset($arItem['FIELDS']['DETAIL_PICTURE'])): ?>
-												<?/*<span class="zoom"></span>*/ ?>
 												<? if ($licensesMode && $arParams['VIEW_TYPE'] == 'table'): ?>
 													<span class="zoom_wrap colored_theme_hover_bg-el bordered rounded3 muted">
 														<?= CMax::showIconSvg("zoom-arrow", SITE_TEMPLATE_PATH . '/images/svg/enlarge.svg', '', ''); ?>
@@ -280,12 +274,12 @@ $bIsAjax = isset($arParams['IS_AJAX']) && $arParams['IS_AJAX'] == true;
 										<? endif; ?>
 									</div>
 								<? elseif ($documentsMode && $arDocFile): ?>
-									<div class="file_type <?= $docFileType; ?>">
-										<i class="icon"></i>
+									<div class="file-type-icon file-type-<?= $docFileIcon ?>">
+										<div class="file-icon"></div>
+										<div class="file-extension"><?= strtoupper($docFileType) ?></div>
 									</div>
 								<? endif; ?>
 								<? $imagePart = ob_get_clean(); ?>
-
 
 								<? if ($arParams['VIEW_TYPE'] == 'list'): ?>
 									<div class=" col-md-12">
@@ -303,19 +297,17 @@ $bIsAjax = isset($arParams['IS_AJAX']) && $arParams['IS_AJAX'] == true;
 												<? if (isset($arItem['FIELDS']['DETAIL_PICTURE'])): ?>
 													<? if ($imagePath): ?>
 														<a href="<?= $imagePath; ?>" data-caption="<?= $arItem['NAME']; ?>" class="fancy zoom_wrap colored_theme_hover_bg-el bordered rounded3 muted ">
-															<?/*<span class="zoom colored_theme_hover_bg-el bordered"></span>*/ ?>
 															<?= CMax::showIconSvg("zoom-arrow", SITE_TEMPLATE_PATH . '/images/svg/enlarge.svg', '', ''); ?>
 														</a>
 													<? endif; ?>
 												<? endif; ?>
 												<? if ($documentsMode && $arDocFile): ?>
-													<a href="<?= $arDocFile['SRC'] ?>" class="colored_theme_hover_bg-el bordered dark-color rounded3 muted <?= ($bDocImage ? 'fancy zoom_wrap' : 'download_wrap') ?>" data-caption="<?= $arItem['NAME']; ?>" target="_blank">
+													<a href="<?= $arDocFile['SRC'] ?>" class="colored_theme_hover_bg-el bordered dark-color rounded3 muted <?= ($bDocImage ? 'fancy zoom_wrap' : 'download_wrap') ?>" data-caption="<?= $arItem['NAME']; ?>" <?= ($bDocImage ? '' : 'download') ?> target="_blank">
 														<? if ($bDocImage): ?>
 															<?= CMax::showIconSvg("zoom-arrow", SITE_TEMPLATE_PATH . '/images/svg/enlarge.svg', '', ''); ?>
 														<? else: ?>
 															<?= CMax::showIconSvg("download-arrow", SITE_TEMPLATE_PATH . '/images/svg/download.svg', '', ''); ?>
 														<? endif; ?>
-														<?/*<span class="<?=($bDocImage ? 'zoom' : 'download')?> colored_theme_hover_bg-el bordered"></span>*/ ?>
 													</a>
 												<? endif; ?>
 											</div>
@@ -330,8 +322,6 @@ $bIsAjax = isset($arParams['IS_AJAX']) && $arParams['IS_AJAX'] == true;
 														<div class="text"><?= $textPart ?></div>
 													<? elseif ($onlyImgPart): ?>
 														<?= $imagePart ?>
-														<? // element name
-														?>
 														<? if (strlen($arItem['FIELDS']['NAME'])): ?>
 															<div class="title font_upper muted">
 																<? if ($bDetailLink): ?><a href="<?= $arItem['DETAIL_PAGE_URL'] ?>">
@@ -349,7 +339,7 @@ $bIsAjax = isset($arParams['IS_AJAX']) && $arParams['IS_AJAX'] == true;
 												</div>
 											</div>
 											<? if ($documentsMode && $arDocFile): ?>
-												<a href="<?= $arDocFile['SRC'] ?>" class="link_absolute <?= ($bDocImage ? 'fancy' : '') ?>" data-caption="<?= $arItem['NAME']; ?>" target="_blank"></a>
+												<a href="<?= $arDocFile['SRC'] ?>" class="link_absolute <?= ($bDocImage ? 'fancy' : '') ?>" data-caption="<?= $arItem['NAME']; ?>" <?= ($bDocImage ? '' : 'download') ?> target="_blank"></a>
 											<? endif; ?>
 										</div>
 									</div>
@@ -402,21 +392,16 @@ $bIsAjax = isset($arParams['IS_AJAX']) && $arParams['IS_AJAX'] == true;
 						</div>
 					<? endif; ?>
 				<? endforeach; ?>
+
 				<? if (!$bIsAjax): ?>
 				</div>
-				<? // .tab-content
-				?>
 			<? endif; ?>
 
 			<? if ($arParams['SHOW_TABS'] == 'Y'): ?>
 			</div>
 		<? endif; ?>
 
-		<? // bottom pagination
-		?>
 		<? if ($arParams['DISPLAY_BOTTOM_PAGER']): ?>
-			<? // bottom pagination
-			?>
 			<? if ($arParams['ONLY_AJAX_LINK'] === 'Y'): ?>
 				<div class="bottom_nav_wrapper">
 					<div class="bottom_nav animate-load-state" <?= ($bIsAjax ? "style='display: none; '" : ""); ?> data-parent=".item-views" data-append=".tab-pane > .row">
@@ -426,15 +411,13 @@ $bIsAjax = isset($arParams['IS_AJAX']) && $arParams['IS_AJAX'] == true;
 					</div>
 				</div>
 			<? endif; ?>
-			<? //=$arResult['NAV_STRING']
-			?>
 		<? endif; ?>
+
 		<? if (!$bIsAjax): ?>
 		</div>
-		<? // .item-views
-		?>
 	<? endif; ?>
 <? endif; ?>
+
 <? if ($arParams['SHOW_TABS'] == 'Y'): ?>
 	<script>
 		tabsHistory();
